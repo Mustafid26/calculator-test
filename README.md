@@ -48,3 +48,10 @@
     </li>
   </ul>
 </span>
+
+---
+
+#### 🤖 Note
+<span style="font-size: 18px">
+  Project ini dikerjakan dengan <b>vibe coding</b> menggunakan bantuan AI (Antigravity IDE). AI membantu dalam menganalisis formula dari Excel, membangun data structure, mengimplementasikan kalkulasi, serta mendesain tampilan front-end.
+</span>

@@ -1,21 +1,527 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Calculator Panel</title>
+    <title>CLT Floor Panel Properties Calculator</title>
+    <meta name="description" content="Cross Laminated Timber (CLT) Floor Panel Properties Calculator — Shear Analogy & Gamma Method">
 
-    <!-- CSS -->
+    <!-- Google Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <style>
+        /* ─── Design Tokens ───────────────────────────────────── */
+        :root {
+            --bg-primary:    #0f1117;
+            --bg-card:       #1a1d27;
+            --bg-card-hover: #22263a;
+            --bg-input:      #252836;
+            --border-color:  #2e3348;
+            --text-primary:  #e8ecf4;
+            --text-secondary:#8b92a8;
+            --accent:        #6c63ff;
+            --accent-glow:   rgba(108,99,255,.35);
+            --accent-light:  #8b83ff;
+            --success:       #34d399;
+            --warning:       #fbbf24;
+            --danger:        #f87171;
+            --gradient-1:    linear-gradient(135deg, #6c63ff 0%, #a78bfa 100%);
+            --gradient-2:    linear-gradient(135deg, #34d399 0%, #6ee7b7 100%);
+            --radius:        12px;
+            --radius-lg:     18px;
+            --transition:    .25s cubic-bezier(.4,0,.2,1);
+        }
+
+        /* ─── Global ──────────────────────────────────────────── */
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Ambient blurs */
+        body::before,
+        body::after {
+            content: '';
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(120px);
+            opacity: .18;
+            pointer-events: none;
+            z-index: 0;
+        }
+        body::before {
+            width: 600px; height: 600px;
+            background: #6c63ff;
+            top: -150px; left: -100px;
+        }
+        body::after {
+            width: 500px; height: 500px;
+            background: #34d399;
+            bottom: -120px; right: -80px;
+        }
+
+        .main-wrapper {
+            position: relative;
+            z-index: 1;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 32px 20px 60px;
+        }
+
+        /* ─── Header ──────────────────────────────────────────── */
+        .page-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        .page-header h1 {
+            font-weight: 800;
+            font-size: 2.2rem;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+        }
+        .page-header p {
+            color: var(--text-secondary);
+            font-size: .95rem;
+        }
+
+        /* ─── Glass Card ──────────────────────────────────────── */
+        .glass-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 28px 30px;
+            margin-bottom: 28px;
+            backdrop-filter: blur(12px);
+            transition: box-shadow var(--transition), border-color var(--transition);
+        }
+        .glass-card:hover {
+            border-color: rgba(108,99,255,.35);
+            box-shadow: 0 0 30px var(--accent-glow);
+        }
+        .card-title {
+            font-weight: 700;
+            font-size: 1.15rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .card-title .badge-icon {
+            width: 32px; height: 32px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: .85rem;
+            flex-shrink: 0;
+        }
+        .badge-purple { background: var(--gradient-1); }
+        .badge-green  { background: var(--gradient-2); color: #0f1117; }
+
+        /* ─── Form Controls ───────────────────────────────────── */
+        .form-label {
+            font-weight: 500;
+            font-size: .82rem;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+        }
+        .form-control, .form-select {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: var(--radius);
+            padding: 10px 14px;
+            font-size: .92rem;
+            transition: border-color var(--transition), box-shadow var(--transition);
+        }
+        .form-control:focus, .form-select:focus {
+            background: var(--bg-input);
+            border-color: var(--accent);
+            color: var(--text-primary);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+        .form-select option { background: var(--bg-card); }
+        .input-group-text {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            font-size: .82rem;
+            border-radius: var(--radius);
+        }
+
+        /* ─── Buttons ─────────────────────────────────────────── */
+        .btn-calc {
+            background: var(--gradient-1);
+            border: none;
+            color: #fff;
+            font-weight: 600;
+            font-size: 1rem;
+            padding: 12px 36px;
+            border-radius: var(--radius);
+            transition: transform var(--transition), box-shadow var(--transition);
+            cursor: pointer;
+        }
+        .btn-calc:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px var(--accent-glow);
+            color: #fff;
+        }
+        .btn-calc:active { transform: translateY(0); }
+
+        /* ─── Tables ──────────────────────────────────────────── */
+        .result-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: .85rem;
+        }
+        .result-table thead th {
+            background: rgba(108,99,255,.12);
+            color: var(--accent-light);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            font-size: .75rem;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border-color);
+            white-space: nowrap;
+        }
+        .result-table thead th:first-child { border-radius: var(--radius) 0 0 0; }
+        .result-table thead th:last-child  { border-radius: 0 var(--radius) 0 0; }
+        .result-table tbody td {
+            padding: 9px 12px;
+            border-bottom: 1px solid rgba(46,51,72,.5);
+            color: var(--text-primary);
+            font-variant-numeric: tabular-nums;
+        }
+        .result-table tbody tr:hover td {
+            background: rgba(108,99,255,.06);
+        }
+        .result-table tbody tr:last-child td { border-bottom: none; }
+        .result-table tbody tr:last-child td:first-child { border-radius: 0 0 0 var(--radius); }
+        .result-table tbody tr:last-child td:last-child  { border-radius: 0 0 var(--radius) 0; }
+
+        /* ─── EI Result Box ───────────────────────────────────── */
+        .ei-result {
+            background: linear-gradient(135deg, rgba(108,99,255,.14) 0%, rgba(52,211,153,.10) 100%);
+            border: 1px solid rgba(108,99,255,.30);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            text-align: center;
+            margin-top: 12px;
+        }
+        .ei-result .label {
+            font-size: .78rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+        .ei-result .value {
+            font-size: 1.6rem;
+            font-weight: 800;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .ei-result .unit {
+            font-size: .82rem;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        /* ─── Layer Visualization ─────────────────────────────── */
+        .layup-visual {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            margin-bottom: 16px;
+        }
+        .layer-bar {
+            border-radius: 6px;
+            padding: 8px 14px;
+            font-size: .78rem;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: transform var(--transition);
+            min-height: 36px;
+        }
+        .layer-bar:hover { transform: scaleX(1.01); }
+        .layer-bar.longitudinal {
+            background: linear-gradient(90deg, rgba(108,99,255,.22) 0%, rgba(108,99,255,.08) 100%);
+            border: 1px solid rgba(108,99,255,.30);
+            color: var(--accent-light);
+        }
+        .layer-bar.transverse {
+            background: linear-gradient(90deg, rgba(52,211,153,.18) 0%, rgba(52,211,153,.06) 100%);
+            border: 1px solid rgba(52,211,153,.25);
+            color: var(--success);
+        }
+        .layer-bar .orient-arrow { font-size: 1rem; }
+
+        /* ─── Error Alert ─────────────────────────────────────── */
+        .error-box {
+            background: rgba(248,113,113,.12);
+            border: 1px solid rgba(248,113,113,.35);
+            border-radius: var(--radius);
+            color: var(--danger);
+            padding: 14px 18px;
+            font-size: .88rem;
+            display: none;
+        }
+
+        /* ─── Method Toggle Pill ──────────────────────────────── */
+        .method-toggle {
+            display: flex;
+            gap: 0;
+            background: var(--bg-input);
+            border-radius: var(--radius);
+            padding: 4px;
+            border: 1px solid var(--border-color);
+        }
+        .method-toggle .toggle-btn {
+            flex: 1;
+            padding: 10px 18px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: .88rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all var(--transition);
+        }
+        .method-toggle .toggle-btn.active {
+            background: var(--gradient-1);
+            color: #fff;
+            box-shadow: 0 4px 14px var(--accent-glow);
+        }
+        .method-toggle .toggle-btn:not(.active):hover {
+            color: var(--text-primary);
+            background: rgba(108,99,255,.08);
+        }
+
+        /* ─── Animations ──────────────────────────────────────── */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(18px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in { animation: fadeInUp .45s ease-out both; }
+        .fade-in-d1 { animation-delay: .08s; }
+        .fade-in-d2 { animation-delay: .16s; }
+        .fade-in-d3 { animation-delay: .24s; }
+
+        /* ─── Responsive ──────────────────────────────────────── */
+        @media (max-width: 768px) {
+            .main-wrapper { padding: 18px 12px 40px; }
+            .glass-card { padding: 20px 16px; }
+            .page-header h1 { font-size: 1.6rem; }
+            .ei-result .value { font-size: 1.2rem; }
+            .result-table { font-size: .76rem; }
+        }
+
+        /* ─── Hidden Sections ─────────────────────────────────── */
+        .output-section { display: none; }
+        .output-section.visible {
+            display: block;
+            animation: fadeInUp .45s ease-out both;
+        }
+
+        /* ─── Info chip ───────────────────────────────────────── */
+        .info-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(108,99,255,.10);
+            border: 1px solid rgba(108,99,255,.22);
+            border-radius: 20px;
+            padding: 5px 14px;
+            font-size: .78rem;
+            color: var(--accent-light);
+            font-weight: 500;
+        }
+
+        /* ─── Totals row ──────────────────────────────────────── */
+        .result-table tfoot td {
+            padding: 10px 12px;
+            font-weight: 700;
+            border-top: 2px solid var(--accent);
+            color: var(--accent-light);
+        }
+    </style>
 </head>
 <body>
-    <div class="container py-4">
-        <h1 class="mb-4">Calculator Panel</h1>
-        <!-- Write Input On Here -->
+
+<div class="main-wrapper">
+
+    <!-- ─── Header ────────────────────────────────────────────── -->
+    <header class="page-header fade-in">
+        <h1>CLT Panel Properties Calculator</h1>
+        <p>Cross Laminated Timber — Effective Flexural Stiffness (EI<sub>eff</sub>)</p>
+    </header>
+
+    <!-- ─── INPUT CARD ────────────────────────────────────────── -->
+    <div class="glass-card fade-in fade-in-d1">
+        <div class="card-title">
+            <span class="badge-icon badge-purple">⚙</span>
+            Input Parameters
+        </div>
+
+        <div class="row g-3">
+            <!-- Grade -->
+            <div class="col-md-3 col-6">
+                <label for="inputGrade" class="form-label">Grade</label>
+                <select id="inputGrade" class="form-select">
+                    <option value="MGP10">MGP10</option>
+                    <option value="MGP12">MGP12</option>
+                </select>
+            </div>
+
+            <!-- Total Layers -->
+            <div class="col-md-3 col-6">
+                <label for="inputLayers" class="form-label">Total Layers</label>
+                <select id="inputLayers" class="form-select">
+                    <option value="3">3</option>
+                    <option value="5" selected>5</option>
+                    <option value="7">7</option>
+                    <option value="9">9</option>
+                </select>
+            </div>
+
+            <!-- Thickness -->
+            <div class="col-md-3 col-6">
+                <label for="inputThickness" class="form-label">Thickness / Layer</label>
+                <div class="input-group">
+                    <input id="inputThickness" type="number" class="form-control" value="35" min="1" step="1">
+                    <span class="input-group-text">mm</span>
+                </div>
+            </div>
+
+            <!-- Span Length -->
+            <div class="col-md-3 col-6">
+                <label for="inputLength" class="form-label">Span Length</label>
+                <div class="input-group">
+                    <input id="inputLength" type="number" class="form-control" value="5" min="0.1" step="0.1">
+                    <span class="input-group-text">m</span>
+                </div>
+            </div>
+
+            <!-- beff -->
+            <div class="col-md-3 col-6">
+                <label for="inputBeff" class="form-label">b<sub>eff</sub></label>
+                <div class="input-group">
+                    <input id="inputBeff" type="number" class="form-control" value="1000" min="1" step="1">
+                    <span class="input-group-text">mm</span>
+                </div>
+            </div>
+
+            <!-- Analytical Method -->
+            <div class="col-md-9 col-12">
+                <label class="form-label">Analytical Method</label>
+                <div class="method-toggle" id="methodToggle">
+                    <button type="button" class="toggle-btn active" data-method="Shear Analogy" id="btnShearAnalogy">Shear Analogy</button>
+                    <button type="button" class="toggle-btn" data-method="Gamma" id="btnGamma">Gamma</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center mt-4">
+            <button class="btn btn-calc" id="btnCalculate" type="button">
+                Calculate EI<sub>eff</sub>
+            </button>
+        </div>
+
+        <!-- Error display -->
+        <div class="error-box mt-3" id="errorBox"></div>
     </div>
 
-    <!-- Script -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="calculator.js"></script>
+    <!-- ─── LAYUP VISUALIZATION ───────────────────────────────── -->
+    <div class="output-section" id="sectionLayup">
+        <div class="glass-card">
+            <div class="card-title">
+                <span class="badge-icon badge-green">☰</span>
+                CLT Layup
+                <span class="info-chip ms-auto" id="chipThickness"></span>
+            </div>
+            <div class="layup-visual" id="layupVisual"></div>
+        </div>
+    </div>
+
+    <!-- ─── SECTION PROPERTIES TABLE ──────────────────────────── -->
+    <div class="output-section" id="sectionProps">
+        <div class="glass-card">
+            <div class="card-title">
+                <span class="badge-icon badge-purple">📊</span>
+                Section Properties
+            </div>
+            <div class="table-responsive">
+                <table class="result-table" id="tableSectionProps">
+                    <thead></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── STIFFNESS TABLE ───────────────────────────────────── -->
+    <div class="output-section" id="sectionStiffness">
+        <div class="glass-card">
+            <div class="card-title">
+                <span class="badge-icon badge-green">📐</span>
+                <span id="stiffnessTitle">Effective Flexural Stiffness</span>
+            </div>
+            <div class="table-responsive">
+                <table class="result-table" id="tableStiffness">
+                    <thead></thead>
+                    <tbody></tbody>
+                    <tfoot></tfoot>
+                </table>
+            </div>
+
+            <!-- EI Result -->
+            <div class="ei-result" id="eiResult">
+                <div class="label">Effective Bending Stiffness (EI<sub>eff</sub>)</div>
+                <div class="value" id="eiValue"></div>
+                <div class="unit">N-mm²/m</div>
+            </div>
+        </div>
+    </div>
+
+</div><!-- /main-wrapper -->
+
+<!-- Script -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Type Scripts -->
+<script src="type/material-grade-type.js"></script>
+<script src="type/clt-layer-type.js"></script>
+<script src="type/clt-layup-type.js"></script>
+<script src="type/clt-layer-properties-type.js"></script>
+<script src="type/panel-properties-type.js"></script>
+
+<!-- Calculation Scripts -->
+<script src="calculation/panel-properties.js"></script>
+
+<!-- Main Calculator Logic -->
+<script src="calculator.js"></script>
+
 </body>
 </html>
